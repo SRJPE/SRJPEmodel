@@ -31,3 +31,10 @@ test_that("prepare_pCap_inputs() errors on bad arguments", {
   expect_snapshot(prepare_pCap_inputs("all_sites", exclude_from_hyper = "not a site"), error = TRUE)
   expect_snapshot(prepare_pCap_inputs("all_sites", log_transform_flow = "yes"), error = TRUE)
 })
+
+test_that("fit_abundance_model_BUGS() errors when burn-in uses every iteration", {
+  expect_snapshot(
+    fit_abundance_model_BUGS(list(), "WinBUGS14", n_iter = 500, n_burnin = 500),
+    error = TRUE
+  )
+})
