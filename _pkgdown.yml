@@ -29,6 +29,10 @@ reference:
   - plot_pCap_main
   - plot_pCap_site_year
   - plot_year_re_with_effort
+- subtitle: Diagnostics
+  desc: MCMC convergence diagnostics for any submodel's Stan or BUGS fit
+- contents:
+  - compute_diagnostics
 - title: Model Data
   desc: Additional data beyond SRJPEdata needed to run models
 - contents:

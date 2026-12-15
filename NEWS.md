@@ -7,3 +7,4 @@
 * Added SRJPEdata to `Imports` (installed from GitHub via `Remotes`) and declared all other imported packages.
 * Added regression tests for `prepare_pCap_inputs()`.
 * Added `log_transform_flow` to `prepare_pCap_inputs()` and `prepare_abundance_inputs()` to fit BT-SPAS-X on log flow. Default `FALSE`.
+* Added `compute_diagnostics()`, which computes R-hat, ESS and (Stan only) sampler diagnostics for a Stan or BUGS fit and flags fits that miss the thresholds. Adds posterior to `Imports`.
