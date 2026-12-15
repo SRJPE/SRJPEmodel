@@ -4,7 +4,7 @@
 \alias{fit_pCap_model}
 \title{Fit the pCap Stan model}
 \usage{
-fit_pCap_model(input)
+fit_pCap_model(input, seed = 84735)
 }
 \arguments{
 \item{input}{A named list produced by \code{prepare_pCap_inputs()}. Must
@@ -16,6 +16,8 @@ contain:
 \item \code{inputs$inits} — initial values (list of 3 chains).
 \item \code{inputs$parameters} — character vector of parameters to monitor.
 }}
+
+\item{seed}{Integer. Random seed passed to Stan.}
 }
 \value{
 A \code{stanfit} object containing the posterior samples for the
@@ -29,7 +31,7 @@ Fit the pCap Stan model
 Selects the appropriate Stan model code from
 \code{SRJPEmodel::bt_spas_x_model_code} based on the model name stored in
 \code{input}, then calls \code{rstan::stan()} with fixed MCMC settings (10,000
-iterations, seed 84735, max tree depth 15, using all available cores).
+iterations, max tree depth 15, using all available cores).
 }
 \seealso{
 Other Fit model:

@@ -765,7 +765,7 @@ build_spline_data <- function(number_weeks_catch, k_int) {
 #' @details Selects the appropriate Stan model code from
 #'   `SRJPEmodel::bt_spas_x_model_code` based on the model name stored in
 #'   `input`, then calls `rstan::stan()` with fixed MCMC settings (10,000
-#'   iterations, seed 84735, max tree depth 15, using all available cores).
+#'   iterations, max tree depth 15, using all available cores).
 #'
 #' @param input A named list produced by `prepare_pCap_inputs()`. Must
 #'   contain:
@@ -774,6 +774,7 @@ build_spline_data <- function(number_weeks_catch, k_int) {
 #'   * `inputs$data` — the Stan data list.
 #'   * `inputs$inits` — initial values (list of 3 chains).
 #'   * `inputs$parameters` — character vector of parameters to monitor.
+#' @param seed Integer. Random seed passed to Stan.
 #'
 #' @returns A `stanfit` object containing the posterior samples for the
 #'   pCap model. Pass this object to `generate_lt_pCap_Us()` via
@@ -781,7 +782,7 @@ build_spline_data <- function(number_weeks_catch, k_int) {
 #'
 #' @family Fit model
 #' @export
-fit_pCap_model <- function(input) {
+fit_pCap_model <- function(input, seed = 84735) {
 
   # call the correct model based on pCap_inputs model name (either one_site_skew, one_site, or all_sites)
   stan_model <- eval(parse(text = paste0("SRJPEmodel::bt_spas_x_model_code$", input$model_name)))
@@ -797,7 +798,7 @@ fit_pCap_model <- function(input) {
                       pars = input$inputs$parameters,
                       chains = SRJPEmodel::bt_spas_x_bayes_params$number_chains,
                       iter = 10000,
-                      seed = 84735,
+                      seed = seed,
                       control = list(max_treedepth = 15))
 
   return(pcap)
@@ -1052,14 +1053,21 @@ generate_lt_pCap_Us <- function(abundance_inputs, pCap_model_object){
 #' @details Augments the data list from `prepare_abundance_inputs()` with the
 #'   logit-scale pCap priors (`lt_pCap_mu`, `lt_pCap_tau`), writes the BUGS
 #'   model code from `SRJPEmodel::bt_spas_x_model_code$abundance_BUGS` to a
-#'   temporary file, and calls `R2WinBUGS::bugs()` with fixed MCMC settings
-#'   (3 chains, 2000 iterations, 500 burn-in, thinning by 2).
+#'   temporary file, and calls `R2WinBUGS::bugs()`. The defaults keep 750 draws
+#'   per chain, `(n_iter - n_burnin) / n_thin`. `seed` covers the WinBUGS
+#'   sampler only: `prepare_abundance_inputs()` simulates the pCap priors with
+#'   R's random numbers, so call `set.seed()` before it to reproduce a fit.
 #'
 #' @param abundance_inputs A named list produced by
 #'   `prepare_abundance_inputs()`. Must contain `inputs$data`, `inputs$inits`,
 #'   and `lt_pCap_Us` (the output of `generate_lt_pCap_Us()`).
 #' @param bugs_directory Character. File path to the WinBUGS 1.4 executable
 #'   directory (e.g. `"C:/Program Files/WinBUGS14/"`).
+#' @param n_chains Integer. Number of chains.
+#' @param n_iter Integer. Iterations per chain, burn-in included.
+#' @param n_burnin Integer. Iterations discarded at the start of each chain.
+#' @param n_thin Integer. Keep every `n_thin`-th iteration.
+#' @param seed Integer. Random seed passed to WinBUGS.
 #'
 #' @returns A `bugs` object (from `R2WinBUGS`) containing posterior summaries
 #'   and MCMC samples for the parameters `lt_pCap_U`, `pCap_U`, `Usp`, `N`,
@@ -1069,12 +1077,17 @@ generate_lt_pCap_Us <- function(abundance_inputs, pCap_model_object){
 #' @family Fit model
 #' @export
 fit_abundance_model_BUGS <- function(abundance_inputs,
-                                     bugs_directory) {
+                                     bugs_directory,
+                                     n_chains = 3,
+                                     n_iter = 2000,
+                                     n_burnin = 500,
+                                     n_thin = 2,
+                                     seed = 84735) {
+  if (n_burnin >= n_iter) {
+    cli::cli_abort("{.arg n_burnin} ({n_burnin}) must be less than {.arg n_iter} ({n_iter}).")
+  }
+
   parameters <- c("lt_pCap_U", "pCap_U", "Usp", "N", "Ntot", "sd.N", "sd.Ne", "lg_CumN")
-  Nmcmc = 2000
-  Nburnin = 500
-  Nthin = 2
-  Nchains = 3
 
   data <- abundance_inputs$inputs$data
   data$lt_pCap_mu <- abundance_inputs$lt_pCap_Us$lt_pCap_mu
@@ -1083,9 +1096,7 @@ fit_abundance_model_BUGS <- function(abundance_inputs,
   inits_with_lt_pCap_U$lt_pCap_U <- data$lt_pCap_mu
   inits_with_lt_pCap_U$tau.N <- 1
   inits_with_lt_pCap_U$tau.Ne <- 1
-  new_inits <- list(inits_with_lt_pCap_U,
-                    inits_with_lt_pCap_U,
-                    inits_with_lt_pCap_U)
+  new_inits <- rep(list(inits_with_lt_pCap_U), n_chains)
 
   data$effort <- NULL # not used in abundance.bug any more, can't be in data list if not called
 
@@ -1099,7 +1110,8 @@ fit_abundance_model_BUGS <- function(abundance_inputs,
                     parameters,
                     model_file,
                     debug = FALSE,
-                    n.chains = Nchains, n.burnin = Nburnin, n.thin = Nthin, n.iter = Nmcmc,
+                    n.chains = n_chains, n.burnin = n_burnin, n.thin = n_thin, n.iter = n_iter,
+                    bugs.seed = seed,
                     codaPkg = FALSE, DIC = TRUE, clearWD = TRUE,
                     bugs.directory = bugs_directory)
 

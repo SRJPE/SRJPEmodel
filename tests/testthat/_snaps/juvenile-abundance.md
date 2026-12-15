@@ -38,3 +38,11 @@
       Error in `prepare_pCap_inputs()`:
       ! `log_transform_flow` must be TRUE or FALSE.
 
+# fit_abundance_model_BUGS() errors when burn-in uses every iteration
+
+    Code
+      fit_abundance_model_BUGS(list(), "WinBUGS14", n_iter = 500, n_burnin = 500)
+    Condition
+      Error in `fit_abundance_model_BUGS()`:
+      ! `n_burnin` (500) must be less than `n_iter` (500).
+
